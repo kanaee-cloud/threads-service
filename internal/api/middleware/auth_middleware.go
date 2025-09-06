@@ -1,0 +1,46 @@
+package middleware
+
+import (
+    "net/http"
+    "os"
+    "strings"
+
+    "github.com/gin-gonic/gin"
+    "github.com/golang-jwt/jwt/v5"
+    "github.com/spf13/viper"
+)
+
+func AuthMiddleware() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        authHeader := c.GetHeader("Authorization")
+        if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Missing or invalid Authorization header"})
+            return
+        }
+        tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+
+        secret := viper.GetString("JWT_SECRET_KEY")
+        if secret == "" {
+            secret = os.Getenv("JWT_SECRET_KEY")
+        }
+        token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
+            return []byte(secret), nil
+        })
+        if err != nil || !token.Valid {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token"})
+            return
+        }
+        claims, ok := token.Claims.(jwt.MapClaims)
+        if !ok {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid token claims"})
+            return
+        }
+        userID, ok := claims["user_id"].(string)
+        if !ok || userID == "" {
+            c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Invalid user_id in token"})
+            return
+        }
+        c.Set("userID", userID)
+        c.Next()
+    }
+}

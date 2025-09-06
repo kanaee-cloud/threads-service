@@ -1,0 +1,29 @@
+.env
+
+# Executable and object files
+*.exe
+*.dll
+*.so
+*.o
+*.test
+
+# Compiled files
+pkg/
+bin/
+
+# Go cache
+.go/
+.cache/
+go.sum
+
+# IDE and editor files
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.DS_Store
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
